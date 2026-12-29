@@ -13,6 +13,9 @@ const sceneFrame = document.querySelector<HTMLDivElement>('#scene-frame');
 const cellCountSelect = document.querySelector<HTMLSelectElement>('#cell-count');
 const cellCountValue = document.querySelector<HTMLOutputElement>('#cell-count-value');
 const activeBodyCountValue = document.querySelector<HTMLElement>('#active-body-count-value');
+const zoomOutButton = document.querySelector<HTMLButtonElement>('#zoom-out-button');
+const zoomInButton = document.querySelector<HTMLButtonElement>('#zoom-in-button');
+const resetViewButton = document.querySelector<HTMLButtonElement>('#reset-view-button');
 const timeScaleInput = document.querySelector<HTMLInputElement>('#time-scale');
 const timeScaleValue = document.querySelector<HTMLOutputElement>('#time-scale-value');
 const pauseButton = document.querySelector<HTMLButtonElement>('#pause-button');
@@ -30,6 +33,9 @@ if (
   cellCountSelect === null ||
   cellCountValue === null ||
   activeBodyCountValue === null ||
+  zoomOutButton === null ||
+  zoomInButton === null ||
+  resetViewButton === null ||
   timeScaleInput === null ||
   timeScaleValue === null ||
   pauseButton === null ||
@@ -77,9 +83,10 @@ let timeScale = Number(timeScaleInput.value);
 let zoom = 1;
 let panX = 0;
 let panY = 0;
-let dragging = false;
-let lastPointerX = 0;
-let lastPointerY = 0;
+const activePointers = new Map<number, { x: number; y: number }>();
+let previousPinchCenterX = 0;
+let previousPinchCenterY = 0;
+let previousPinchDistance = 0;
 let lastFrameTime = performance.now();
 let fpsWindowStart = lastFrameTime;
 let fpsFrames = 0;
@@ -88,6 +95,66 @@ let disposed = false;
 
 const formatMs = (milliseconds: number): string => {
   return `${milliseconds.toFixed(2)} ms`;
+};
+
+const clampZoom = (value: number): number => {
+  return Math.min(2.5, Math.max(0.55, value));
+};
+
+const resetCameraView = (): void => {
+  zoom = 1;
+  panX = 0;
+  panY = 0;
+};
+
+const getPinchMetrics = (): { centerX: number; centerY: number; distance: number } | null => {
+  if (activePointers.size < 2) {
+    return null;
+  }
+
+  const points = Array.from(activePointers.values()).slice(0, 2);
+  const first = points[0];
+  const second = points[1];
+  if (first === undefined || second === undefined) {
+    return null;
+  }
+
+  const deltaX = second.x - first.x;
+  const deltaY = second.y - first.y;
+  return {
+    centerX: (first.x + second.x) * 0.5,
+    centerY: (first.y + second.y) * 0.5,
+    distance: Math.max(Math.hypot(deltaX, deltaY), 1),
+  };
+};
+
+const rebasePointerGesture = (): void => {
+  const metrics = getPinchMetrics();
+  if (metrics === null) {
+    previousPinchCenterX = 0;
+    previousPinchCenterY = 0;
+    previousPinchDistance = 0;
+    return;
+  }
+
+  previousPinchCenterX = metrics.centerX;
+  previousPinchCenterY = metrics.centerY;
+  previousPinchDistance = metrics.distance;
+};
+
+const zoomAt = (factor: number, anchorX: number, anchorY: number): void => {
+  const bounds = canvasHost.getBoundingClientRect();
+  const localX = anchorX - bounds.left;
+  const localY = anchorY - bounds.top;
+  const centerX = bounds.width * 0.5;
+  const centerY = bounds.height * 0.5;
+  const priorZoom = zoom;
+  const nextZoom = clampZoom(priorZoom * factor);
+  const ratio = nextZoom / priorZoom;
+
+  panX = localX - centerX - (localX - centerX - panX) * ratio;
+  panY = localY - centerY - (localY - centerY - panY) * ratio;
+  zoom = nextZoom;
 };
 
 const updateRunStatus = (): void => {
@@ -143,39 +210,82 @@ resetButton.addEventListener('click', () => {
   renderer.setCellCount(simulation.cellCount);
   renderer.clearTrails();
   activeBodyCountValue.textContent = simulation.count.toLocaleString();
-  zoom = 1;
-  panX = 0;
-  panY = 0;
+  resetCameraView();
 });
 
 canvasHost.addEventListener('pointerdown', (event: PointerEvent) => {
-  dragging = true;
-  lastPointerX = event.clientX;
-  lastPointerY = event.clientY;
+  activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   canvasHost.setPointerCapture(event.pointerId);
+  rebasePointerGesture();
 });
 
 canvasHost.addEventListener('pointermove', (event: PointerEvent) => {
-  if (!dragging) {
+  const previous = activePointers.get(event.pointerId);
+  if (previous === undefined) {
     return;
   }
-  panX += event.clientX - lastPointerX;
-  panY += event.clientY - lastPointerY;
-  lastPointerX = event.clientX;
-  lastPointerY = event.clientY;
+
+  activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (activePointers.size === 1) {
+    panX += event.clientX - previous.x;
+    panY += event.clientY - previous.y;
+    return;
+  }
+
+  const metrics = getPinchMetrics();
+  if (metrics === null || previousPinchDistance <= 0) {
+    rebasePointerGesture();
+    return;
+  }
+
+  const bounds = canvasHost.getBoundingClientRect();
+  const previousAnchorX = previousPinchCenterX - bounds.left;
+  const previousAnchorY = previousPinchCenterY - bounds.top;
+  const currentAnchorX = metrics.centerX - bounds.left;
+  const currentAnchorY = metrics.centerY - bounds.top;
+  const centerX = bounds.width * 0.5;
+  const centerY = bounds.height * 0.5;
+  const priorZoom = zoom;
+  const nextZoom = clampZoom(priorZoom * (metrics.distance / previousPinchDistance));
+  const ratio = nextZoom / priorZoom;
+
+  panX = currentAnchorX - centerX - (previousAnchorX - centerX - panX) * ratio;
+  panY = currentAnchorY - centerY - (previousAnchorY - centerY - panY) * ratio;
+  zoom = nextZoom;
+  previousPinchCenterX = metrics.centerX;
+  previousPinchCenterY = metrics.centerY;
+  previousPinchDistance = metrics.distance;
 });
 
-canvasHost.addEventListener('pointerup', () => {
-  dragging = false;
+const endPointer = (event: PointerEvent): void => {
+  if (!activePointers.delete(event.pointerId)) {
+    return;
+  }
+
+  rebasePointerGesture();
+};
+
+canvasHost.addEventListener('pointerup', endPointer);
+canvasHost.addEventListener('pointercancel', endPointer);
+canvasHost.addEventListener('lostpointercapture', endPointer);
+
+zoomOutButton.addEventListener('click', () => {
+  const bounds = canvasHost.getBoundingClientRect();
+  zoomAt(1 / 1.2, bounds.left + bounds.width * 0.5, bounds.top + bounds.height * 0.5);
 });
-canvasHost.addEventListener('pointercancel', () => {
-  dragging = false;
+
+zoomInButton.addEventListener('click', () => {
+  const bounds = canvasHost.getBoundingClientRect();
+  zoomAt(1.2, bounds.left + bounds.width * 0.5, bounds.top + bounds.height * 0.5);
 });
+
+resetViewButton.addEventListener('click', resetCameraView);
+
 canvasHost.addEventListener(
   'wheel',
   (event: WheelEvent) => {
     event.preventDefault();
-    zoom = Math.min(2.5, Math.max(0.55, zoom * Math.exp(-event.deltaY * 0.001)));
+    zoom = clampZoom(zoom * Math.exp(-event.deltaY * 0.001));
   },
   { passive: false },
 );
@@ -224,6 +334,7 @@ window.addEventListener('pagehide', (event: PageTransitionEvent) => {
   }
 
   disposed = true;
+  activePointers.clear();
   cancelAnimationFrame(frameRequestId);
   resizeObserver.disconnect();
   simulation.dispose();

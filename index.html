@@ -34,6 +34,34 @@
             </div>
             <div class="canvas-host" id="canvas-host"></div>
             <div class="scene-hint">Drag to pan <span>·</span> Scroll to zoom</div>
+            <div class="scene-camera-controls" role="group" aria-label="Camera controls">
+              <button
+                class="camera-button camera-step"
+                id="zoom-out-button"
+                type="button"
+                aria-label="Zoom out"
+                title="Zoom out"
+              >
+                −
+              </button>
+              <button
+                class="camera-button camera-step"
+                id="zoom-in-button"
+                type="button"
+                aria-label="Zoom in"
+                title="Zoom in"
+              >
+                +
+              </button>
+              <button
+                class="camera-button camera-reset"
+                id="reset-view-button"
+                type="button"
+                aria-label="Reset camera view"
+              >
+                Reset view
+              </button>
+            </div>
           </div>
           <p class="canvas-note">
             Each cell is an independent gravity system. Bodies attract their cell siblings, with

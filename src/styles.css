@@ -156,6 +156,38 @@ input {
   color: var(--gold);
   padding: 0 7px;
 }
+.scene-camera-controls {
+  position: absolute;
+  z-index: 3;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.camera-button {
+  min-width: 46px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #36434a;
+  border-radius: 7px;
+  color: #dce5e1;
+  background: rgb(17 24 31 / 94%);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.camera-button:hover {
+  border-color: #61726e;
+  background: #1d2a30;
+}
+.camera-reset {
+  font-size: 11px;
+}
+.camera-button:active {
+  transform: translateY(1px);
+}
 .canvas-note {
   margin: 13px 3px 0;
   color: #78848d;
@@ -360,7 +392,7 @@ input[type='range'] {
     right: 14px;
   }
   .scene-hint {
-    bottom: 12px;
+    display: none;
   }
   .canvas-note {
     font-size: 10px;
