@@ -1,6 +1,6 @@
 # N-body
 
-An independent ForgeECS showcase of a small N-body gravity toy. The simulation computes softened pair forces on the CPU and publishes a compact numeric snapshot. PixiJS renders that snapshot through a shared-texture particle container.
+An independent ForgeECS showcase adapting the 2D N-body example from Fennecs. It places SimCell systems on a grid, follows the source initialization and sibling-only Attractor/semi-implicit Euler structure, and publishes a compact numeric snapshot for a separately adapted PixiJS renderer. This app uses its own seeded PRNG, so random trajectories are not claimed to be bit-identical to a Godot run.
 
 ## Live demo
 
@@ -15,14 +15,14 @@ corepack pnpm install --frozen-lockfile
 corepack pnpm dev
 ```
 
-Choose 256, 512, 1,024, or 2,048 bodies. Use the time-scale slider, pause, and reset controls. Drag to pan the scene and scroll to zoom.
+Choose 1, 25, 100, or 400 independent cells. Each cell has five source-inspired body slots with probabilities 1, 1, 0.5, 0.3, and 0.2. The actual body total is shown separately. Use the time-scale slider, pause, and reset controls. Drag to pan the grid and scroll to zoom.
 
-The softened pairwise gravity model is an illustrative demo and does not claim high-accuracy astrophysics.
+The adapted physics is a small illustrative 2D demo and does not claim high-accuracy astrophysics. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution and the Fennecs MIT license notice.
 
 ## Metrics
 
 - Frame rate is a rolling browser requestAnimationFrame measurement.
-- Simulation CPU time includes the ForgeECS query passes, pair-force and integration work, and packed snapshot writes measured by the simulation.
+- Simulation CPU time includes ForgeECS relation queries, acceleration and integration work, and packed snapshot writes measured by the simulation.
 - Renderer update CPU time measures mapping the snapshot to Pixi particles.
 - Render call CPU time measures synchronous CPU work in the Pixi renderer call. GPU execution time is not measured.
 
@@ -36,7 +36,7 @@ corepack pnpm format:check
 corepack pnpm build
 ```
 
-PixiJS's `ParticleContainer` is documented as experimental in PixiJS v8. The app uses it for the fixed 2,048-slot batch and does not make a throughput claim.
+PixiJS's `ParticleContainer` is documented as experimental in PixiJS v8. The app uses it for the fixed 2,000-slot batch and does not make a throughput claim.
 
 ## VPS container
 

@@ -1,5 +1,5 @@
 import { Application, RendererType } from 'pixi.js';
-import { ParticleGalaxyRenderer } from './render/ParticleGalaxyRenderer.js';
+import { CellGridRenderer } from './render/CellGridRenderer.js';
 import {
   MAX_N_BODY_COUNT,
   MAX_TIME_SCALE,
@@ -7,11 +7,12 @@ import {
 } from './simulation/n-body-simulation.js';
 
 const CAPACITY = MAX_N_BODY_COUNT;
-const initialCount = 512;
+const initialCellCount = 100;
 const canvasHost = document.querySelector<HTMLDivElement>('#canvas-host');
 const sceneFrame = document.querySelector<HTMLDivElement>('#scene-frame');
-const countSelect = document.querySelector<HTMLSelectElement>('#body-count');
-const countValue = document.querySelector<HTMLOutputElement>('#body-count-value');
+const cellCountSelect = document.querySelector<HTMLSelectElement>('#cell-count');
+const cellCountValue = document.querySelector<HTMLOutputElement>('#cell-count-value');
+const activeBodyCountValue = document.querySelector<HTMLElement>('#active-body-count-value');
 const timeScaleInput = document.querySelector<HTMLInputElement>('#time-scale');
 const timeScaleValue = document.querySelector<HTMLOutputElement>('#time-scale-value');
 const pauseButton = document.querySelector<HTMLButtonElement>('#pause-button');
@@ -26,8 +27,9 @@ const renderValue = document.querySelector<HTMLElement>('#render-value');
 if (
   canvasHost === null ||
   sceneFrame === null ||
-  countSelect === null ||
-  countValue === null ||
+  cellCountSelect === null ||
+  cellCountValue === null ||
+  activeBodyCountValue === null ||
   timeScaleInput === null ||
   timeScaleValue === null ||
   pauseButton === null ||
@@ -42,7 +44,7 @@ if (
   throw new Error('The N-body demo controls are missing from the document.');
 }
 
-const simulation = new NBodySimulation(initialCount, 1);
+const simulation = new NBodySimulation(initialCellCount, 1);
 const app = new Application();
 await app.init({
   width: Math.max(canvasHost.clientWidth, 1),
@@ -65,7 +67,9 @@ if (app.renderer.type === RendererType.WEBGPU) {
   backendLabel.textContent = 'PixiJS';
 }
 
-const renderer = new ParticleGalaxyRenderer(CAPACITY);
+const renderer = new CellGridRenderer(CAPACITY);
+renderer.setCellCount(simulation.cellCount);
+activeBodyCountValue.textContent = simulation.count.toLocaleString();
 app.stage.addChild(renderer.root);
 
 let paused = false;
@@ -107,11 +111,17 @@ const resizeObserver = new ResizeObserver(resize);
 resizeObserver.observe(canvasHost);
 resize();
 
-countSelect.addEventListener('change', () => {
-  const count = Number(countSelect.value);
-  simulation.reset(count, 1);
-  countValue.value = count.toLocaleString();
-  countValue.textContent = count.toLocaleString();
+cellCountSelect.addEventListener('change', () => {
+  const cellCount = Number(cellCountSelect.value);
+  simulation.reset(cellCount, 1);
+  renderer.setCellCount(simulation.cellCount);
+  renderer.clearTrails();
+  cellCountValue.value = cellCount.toLocaleString();
+  cellCountValue.textContent = cellCount.toLocaleString();
+  activeBodyCountValue.textContent = simulation.count.toLocaleString();
+  zoom = 1;
+  panX = 0;
+  panY = 0;
 });
 
 timeScaleInput.addEventListener('input', () => {
@@ -129,7 +139,10 @@ pauseButton.addEventListener('click', () => {
 });
 
 resetButton.addEventListener('click', () => {
-  simulation.reset(Number(countSelect.value), 1);
+  simulation.reset(Number(cellCountSelect.value), 1);
+  renderer.setCellCount(simulation.cellCount);
+  renderer.clearTrails();
+  activeBodyCountValue.textContent = simulation.count.toLocaleString();
   zoom = 1;
   panX = 0;
   panY = 0;
@@ -181,7 +194,7 @@ const frame = (timestamp: number): void => {
 
   renderer.setCamera(zoom, panX, panY);
   const updateStart = performance.now();
-  renderer.update(simulation.renderData, simulation.count);
+  renderer.update(simulation.renderData, simulation.count, elapsedSeconds);
   const updateCpuMs = performance.now() - updateStart;
 
   const renderStart = performance.now();

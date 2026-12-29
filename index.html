@@ -23,7 +23,7 @@
       </header>
 
       <main class="layout">
-        <section class="stage-column" aria-label="N-body galaxy simulation">
+        <section class="stage-column" aria-label="N-body grid of independent systems">
           <div class="scene-frame" id="scene-frame">
             <div class="scene-vignette" aria-hidden="true"></div>
             <div class="scene-overlay">
@@ -36,7 +36,8 @@
             <div class="scene-hint">Drag to pan <span>·</span> Scroll to zoom</div>
           </div>
           <p class="canvas-note">
-            Gravity is computed on the CPU with softened pair forces and a bounded fixed-step clock.
+            Each cell is an independent gravity system. Bodies attract their cell siblings, with
+            source-inspired trails.
           </p>
         </section>
 
@@ -45,21 +46,21 @@
             <div class="eyebrow">FORGEECS SHOWCASE</div>
             <h1>N-body</h1>
             <p>
-              A small galaxy emerges from pairwise gravity. The simulation runs through ForgeECS
-              numeric columns while PixiJS batches the moving bodies.
+              Explore independent SimCell systems arranged on a grid. Gravity acts within each cell
+              through ForgeECS relations, and PixiJS renders the moving bodies and trails.
             </p>
           </div>
 
           <div class="control-block">
             <div class="section-heading">
-              <label for="body-count">Bodies</label>
-              <output id="body-count-value">512</output>
+              <label for="cell-count">Systems / cells</label>
+              <output id="cell-count-value">100</output>
             </div>
-            <select id="body-count" aria-label="Number of bodies">
-              <option value="256">256 bodies</option>
-              <option value="512" selected>512 bodies</option>
-              <option value="1024">1,024 bodies</option>
-              <option value="2048">2,048 bodies</option>
+            <select id="cell-count" aria-label="Number of independent systems">
+              <option value="1">1 cell</option>
+              <option value="25">25 cells</option>
+              <option value="100" selected>100 cells</option>
+              <option value="400">400 cells</option>
             </select>
           </div>
 
@@ -80,6 +81,9 @@
           <section class="metrics" aria-label="Live performance metrics">
             <div class="metrics-title">LIVE PERFORMANCE</div>
             <div class="metric-row"><span>Frame rate</span><strong id="fps-value">—</strong></div>
+            <div class="metric-row">
+              <span>Active bodies</span><strong id="active-body-count-value">—</strong>
+            </div>
             <div class="metric-row">
               <span>Simulation CPU</span><strong id="simulation-value">—</strong>
             </div>

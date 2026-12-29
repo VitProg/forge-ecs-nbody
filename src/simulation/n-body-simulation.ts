@@ -1,63 +1,64 @@
-import { all, createWorld, F32, I32, numericComponent } from '@forge-ecs/core';
+import { all, createWorld, F32, I32, numericComponent, relation } from '@forge-ecs/core';
+import type { Entity } from '@forge-ecs/core';
 
 const Position = numericComponent({ x: F32, y: F32 });
 const Velocity = numericComponent({ x: F32, y: F32 });
+const Acceleration = numericComponent({ x: F32, y: F32 });
 const Mass = numericComponent({ value: F32 });
 const Size = numericComponent({ value: F32 });
 const Color = numericComponent({ index: I32 });
+const CellTransform = numericComponent({ x: F32, y: F32, scale: F32 });
+const Attractor = relation({ many: true });
 
 export const N_BODY_RENDER_STRIDE = 4;
-export const MAX_N_BODY_COUNT = 2048;
-export const MAX_STEP_SECONDS = 1 / 120;
+export const MAX_CELL_COUNT = 400;
+export const MAX_N_BODY_COUNT = MAX_CELL_COUNT * 5;
+export const MAX_STEP_SECONDS = 1 / 60;
 export const MAX_FRAME_DELTA_SECONDS = 0.1;
 export const MAX_SUBSTEPS = 4;
 export const MAX_TIME_SCALE = 3;
 
-const GRAVITATIONAL_CONSTANT = 0.0015;
-const SOFTENING_LENGTH = 0.025;
-const MIN_RADIUS = 0.012;
-const RADIUS_RANGE = 0.028;
-const GALAXY_ARMS = 3;
-const FULL_TURN = Math.PI * 2;
+const CELL_SPACING = 400;
+const SOURCE_SLOTS = [
+  { x: -84, y: 80, chance: 1 },
+  { x: 21, y: 75, chance: 1 },
+  { x: -32, y: -39, chance: 0.5 },
+  { x: -34, y: 117, chance: 0.3 },
+  { x: 36, y: -34, chance: 0.2 },
+] as const;
 
 interface DenseEntityIds {
   readonly length: number;
   readonly [index: number]: number;
 }
 
-/** Adds softened pairwise accelerations while preserving equal-and-opposite forces. */
+/** Accumulates accelerations across Attractor edges with the source formula. */
 export function accumulatePairwiseAccelerations(
   ids: DenseEntityIds,
   positionsX: ArrayLike<number>,
   positionsY: ArrayLike<number>,
   masses: ArrayLike<number>,
+  adjacency: Uint32Array,
+  neighborCounts: Uint8Array,
   accelerationX: Float64Array,
   accelerationY: Float64Array,
-  gravitationalConstant = GRAVITATIONAL_CONSTANT,
-  softeningLength = SOFTENING_LENGTH,
 ): void {
   const count = ids.length;
 
   if (!Number.isSafeInteger(count) || count < 0 || count > MAX_N_BODY_COUNT) {
-    throw new RangeError('Body count must be an integer from 0 through 2048');
+    throw new RangeError('Body count must be an integer from 0 through 2000');
   }
 
   if (
     positionsX.length < count ||
     positionsY.length < count ||
     masses.length < count ||
+    neighborCounts.length < count ||
+    adjacency.length < count * 5 ||
     accelerationX.length < count ||
     accelerationY.length < count
   ) {
-    throw new RangeError('Pairwise force buffers are shorter than the body count');
-  }
-
-  if (!Number.isFinite(gravitationalConstant) || gravitationalConstant < 0) {
-    throw new RangeError('Gravitational constant must be finite and non-negative');
-  }
-
-  if (!Number.isFinite(softeningLength) || softeningLength <= 0) {
-    throw new RangeError('Softening length must be finite and positive');
+    throw new RangeError('Attractor or force buffers are shorter than the body count');
   }
 
   accelerationX.fill(0, 0, count);
@@ -68,78 +69,100 @@ export function accumulatePairwiseAccelerations(
     const positionX = positionsX[id]!;
     const positionY = positionsY[id]!;
     const mass = masses[id]!;
+    const neighborCount = neighborCounts[id]!;
 
     if (
       id !== offset ||
       !Number.isFinite(positionX) ||
       !Number.isFinite(positionY) ||
       !Number.isFinite(mass) ||
-      mass <= 0
+      mass <= 0 ||
+      neighborCount > 5
     ) {
-      throw new RangeError(
-        'Pairwise calculation requires dense live IDs, finite positions, and positive masses',
-      );
+      throw new RangeError('Attractor calculation requires dense live IDs and finite body data');
+    }
+
+    for (let neighborIndex = 0; neighborIndex < neighborCount; neighborIndex += 1) {
+      const targetId = adjacency[id * 5 + neighborIndex]!;
+      if (targetId >= count || !Number.isFinite(masses[targetId]!) || masses[targetId]! <= 0) {
+        throw new RangeError('Attractor relation points to invalid body data');
+      }
     }
   }
 
-  for (let leftOffset = 0; leftOffset < count; leftOffset += 1) {
-    const leftId = ids[leftOffset]!;
-    const leftX = positionsX[leftId]!;
-    const leftY = positionsY[leftId]!;
-    const leftMass = masses[leftId]!;
+  for (let id = 0; id < count; id += 1) {
+    const selfX = positionsX[id]!;
+    const selfY = positionsY[id]!;
+    const selfMass = masses[id]!;
+    const neighborCount = neighborCounts[id]!;
 
-    for (let rightOffset = leftOffset + 1; rightOffset < count; rightOffset += 1) {
-      const rightId = ids[rightOffset]!;
-      const deltaX = positionsX[rightId]! - leftX;
-      const deltaY = positionsY[rightId]! - leftY;
-      const distanceSquared = deltaX * deltaX + deltaY * deltaY + softeningLength * softeningLength;
-      const inverseDistanceCubed = 1 / (distanceSquared * Math.sqrt(distanceSquared));
-      const leftAcceleration = gravitationalConstant * masses[rightId]! * inverseDistanceCubed;
-      const rightAcceleration = gravitationalConstant * leftMass * inverseDistanceCubed;
+    for (let neighborIndex = 0; neighborIndex < neighborCount; neighborIndex += 1) {
+      const attractorId = adjacency[id * 5 + neighborIndex]!;
+      if (attractorId === id) {
+        continue;
+      }
 
-      accelerationX[leftId] = accelerationX[leftId]! + leftAcceleration * deltaX;
-      accelerationY[leftId] = accelerationY[leftId]! + leftAcceleration * deltaY;
-      accelerationX[rightId] = accelerationX[rightId]! - rightAcceleration * deltaX;
-      accelerationY[rightId] = accelerationY[rightId]! - rightAcceleration * deltaY;
+      const deltaX = positionsX[attractorId]! - selfX;
+      const deltaY = positionsY[attractorId]! - selfY;
+      const distanceSquared = deltaX * deltaX + deltaY * deltaY;
+      const distance = Math.sqrt(distanceSquared);
+      const softenedDistance = Math.max(0.001, Math.pow(distanceSquared, 0.75) / 100000);
+      const inverseDistance = distance > 0 ? 1 / distance : 0;
+      const forceScale = masses[attractorId]! / softenedDistance / selfMass;
+
+      accelerationX[id] = accelerationX[id]! + deltaX * inverseDistance * forceScale;
+      accelerationY[id] = accelerationY[id]! + deltaY * inverseDistance * forceScale;
+      accelerationX[id] = accelerationX[id]! - (selfX * 0.005) / selfMass;
+      accelerationY[id] = accelerationY[id]! - (selfY * 0.005) / selfMass;
     }
   }
 }
 
-/** Stores deterministic softened-gravity galaxy state in Forge ECS numeric columns. */
+/** N-body cell simulation with local Attractor cliques and a packed render snapshot. */
 export class NBodySimulation {
   private world = createWorld();
-  private currentCount: number;
+  private currentCellCount: number;
+  private currentCount = 0;
   private currentSeed: number;
   private randomState = 0;
   private accumulatorSeconds = 0;
   private forceX = new Float64Array(0);
   private forceY = new Float64Array(0);
+  private previousX = new Float64Array(0);
+  private previousY = new Float64Array(0);
+  private adjacency = new Uint32Array(0);
+  private neighborCounts = new Uint8Array(0);
   private snapshot = new Float32Array(0);
   private disposed = false;
 
-  /** CPU milliseconds spent in ECS query passes and force/integration work on the last step. */
+  /** CPU milliseconds spent on physics and snapshot interpolation in the last step. */
   lastStepCpuMs = 0;
 
-  /** Creates a seeded galaxy with a bounded number of bodies. */
-  constructor(count = 512, seed = 1) {
-    this.validateCount(count);
+  /** Creates a deterministic SimCell grid. */
+  constructor(cellCount = 100, seed = 1) {
+    this.validateCellCount(cellCount);
     this.validateSeed(seed);
-    this.currentCount = count;
+    this.currentCellCount = cellCount;
     this.currentSeed = seed;
-    this.rebuildWorld(count, seed, false);
+    this.rebuildWorld(cellCount, seed, false);
   }
 
-  /** Number of active bodies in this simulation. */
+  /** Number of cells in the grid. */
+  get cellCount(): number {
+    return this.currentCellCount;
+  }
+
+  /** Actual body count after applying source slot probabilities. */
   get count(): number {
     return this.currentCount;
   }
 
-  /** Persistent packed records in `[x, y, radius, colorIndex]` order. */
+  /** Persistent packed snapshot ordered as `[worldX, worldY, size, colorIndex]`. */
   get renderData(): Float32Array {
     return this.snapshot;
   }
 
-  /** Runs a bounded fixed-step accumulator with a maximum time scale of three. */
+  /** Runs bounded fixed steps and interpolates the snapshot on every active frame. */
   step(dtSeconds: number, speed: number): void {
     this.validateStepInput(dtSeconds, speed);
 
@@ -152,17 +175,10 @@ export class NBodySimulation {
       this.accumulatorSeconds + Math.min(dtSeconds, MAX_FRAME_DELTA_SECONDS) * speed,
       MAX_STEP_SECONDS * MAX_SUBSTEPS,
     );
-
     const stepCount = Math.min(
       Math.floor(this.accumulatorSeconds / MAX_STEP_SECONDS),
       MAX_SUBSTEPS,
     );
-
-    if (stepCount === 0) {
-      this.lastStepCpuMs = 0;
-      return;
-    }
-
     const startedAt = performance.now();
 
     for (let index = 0; index < stepCount; index += 1) {
@@ -170,22 +186,23 @@ export class NBodySimulation {
       this.accumulatorSeconds -= MAX_STEP_SECONDS;
     }
 
+    this.interpolateRenderSnapshot();
     this.lastStepCpuMs = performance.now() - startedAt;
   }
 
-  /** Resets the galaxy deterministically and preserves the snapshot buffer when count is unchanged. */
-  reset(count = this.currentCount, seed = this.currentSeed): void {
-    this.validateCount(count);
+  /** Recreates the cells with the current seed by default. */
+  reset(cellCount = this.currentCellCount, seed = this.currentSeed): void {
+    this.validateCellCount(cellCount);
     this.validateSeed(seed);
-    this.rebuildWorld(count, seed, true);
+    this.rebuildWorld(cellCount, seed, true);
   }
 
-  /** Changes the active body count and returns to a seeded initial state. */
-  resize(count: number, seed = this.currentSeed): void {
-    this.reset(count, seed);
+  /** Changes the cell count and recreates the seeded initial state. */
+  resize(cellCount: number, seed = this.currentSeed): void {
+    this.reset(cellCount, seed);
   }
 
-  /** Disposes world storage and invalidates the render snapshot. */
+  /** Disposes the ECS world and all simulation-owned buffers. */
   dispose(): void {
     if (this.disposed) {
       return;
@@ -195,149 +212,233 @@ export class NBodySimulation {
     this.snapshot = new Float32Array(0);
     this.forceX = new Float64Array(0);
     this.forceY = new Float64Array(0);
+    this.previousX = new Float64Array(0);
+    this.previousY = new Float64Array(0);
+    this.adjacency = new Uint32Array(0);
+    this.neighborCounts = new Uint8Array(0);
     this.currentCount = 0;
+    this.currentCellCount = 0;
     this.accumulatorSeconds = 0;
     this.lastStepCpuMs = 0;
     this.disposed = true;
   }
 
-  /** Advances positions with a velocity-Verlet step using pairwise softened gravity. */
+  /** Applies the source semi-implicit Euler step and updates previous positions. */
   private advanceFixedStep(dt: number): void {
-    const query = this.world.query(all(Position, Velocity, Mass, Size, Color));
+    const query = this.world.query(all(Position, Velocity, Mass, Acceleration));
 
-    query.forEachColumns((ids, positions, velocities, masses) => {
+    query.forEachColumns((ids, positions, velocities, masses, accelerations) => {
+      for (const id of ids) {
+        this.previousX[id] = positions.x[id]!;
+        this.previousY[id] = positions.y[id]!;
+      }
+
       accumulatePairwiseAccelerations(
         ids,
         positions.x,
         positions.y,
         masses.value,
+        this.adjacency,
+        this.neighborCounts,
         this.forceX,
         this.forceY,
       );
-
-      const halfDt = dt * 0.5;
 
       for (const id of ids) {
-        const velocityX = velocities.x[id]! + this.forceX[id]! * halfDt;
-        const velocityY = velocities.y[id]! + this.forceY[id]! * halfDt;
-
-        velocities.x[id] = velocityX;
-        velocities.y[id] = velocityY;
-        positions.x[id] += velocityX * dt;
-        positions.y[id] += velocityY * dt;
+        accelerations.x[id] = this.forceX[id]!;
+        accelerations.y[id] = this.forceY[id]!;
+        velocities.x[id] += dt * accelerations.x[id]!;
+        velocities.y[id] += dt * accelerations.y[id]!;
+        positions.x[id] += dt * velocities.x[id]!;
+        positions.y[id] += dt * velocities.y[id]!;
       }
     });
+  }
 
-    query.forEachColumns((ids, positions, velocities, masses, sizes, colors) => {
-      accumulatePairwiseAccelerations(
-        ids,
-        positions.x,
-        positions.y,
-        masses.value,
-        this.forceX,
-        this.forceY,
-      );
+  /** Interpolates positions into the persistent buffer without per-body allocations. */
+  private interpolateRenderSnapshot(): void {
+    const alpha = Math.min(1, this.accumulatorSeconds / MAX_STEP_SECONDS);
+    const query = this.world.query(all(Position, Size, Color, CellTransform));
 
-      const halfDt = dt * 0.5;
+    query.forEachColumns((ids, positions, sizes, colors, transforms) => {
       const output = this.snapshot;
 
       for (const id of ids) {
-        velocities.x[id] += this.forceX[id]! * halfDt;
-        velocities.y[id] += this.forceY[id]! * halfDt;
-
         const offset = id * N_BODY_RENDER_STRIDE;
-        output[offset] = positions.x[id]!;
-        output[offset + 1] = positions.y[id]!;
-        output[offset + 2] = sizes.value[id]!;
+        const localX = this.previousX[id]! + (positions.x[id]! - this.previousX[id]!) * alpha;
+        const localY = this.previousY[id]! + (positions.y[id]! - this.previousY[id]!) * alpha;
+        output[offset] = (transforms.x[id]! + localX * transforms.scale[id]!) / CELL_SPACING;
+        output[offset + 1] = (transforms.y[id]! + localY * transforms.scale[id]!) / CELL_SPACING;
+        output[offset + 2] = sizes.value[id]! * transforms.scale[id]!;
         output[offset + 3] = colors.index[id]!;
       }
     });
   }
 
-  /** Recreates the world and optionally keeps same-count renderer memory stable. */
-  private rebuildWorld(count: number, seed: number, replaceExisting: boolean): void {
-    const countChanged = count !== this.currentCount;
+  /** Recreates the ECS world and preserves the packed buffer when body count is unchanged. */
+  private rebuildWorld(cellCount: number, seed: number, replaceExisting: boolean): void {
+    const previousSnapshot = this.snapshot;
+    const previousCount = this.currentCount;
 
     if (replaceExisting && !this.disposed) {
       this.world.dispose();
     }
 
     this.world = createWorld();
-    this.currentCount = count;
+    this.currentCellCount = cellCount;
+    this.currentCount = 0;
     this.currentSeed = seed;
     this.randomState = seed >>> 0;
     this.accumulatorSeconds = 0;
     this.lastStepCpuMs = 0;
     this.disposed = false;
-
-    if (!replaceExisting || countChanged || this.snapshot.length !== count * N_BODY_RENDER_STRIDE) {
-      this.snapshot = new Float32Array(count * N_BODY_RENDER_STRIDE);
-      this.forceX = new Float64Array(count);
-      this.forceY = new Float64Array(count);
-    } else {
-      this.snapshot.fill(0);
-      this.forceX.fill(0);
-      this.forceY.fill(0);
-    }
-
     this.world.types
       .component(Position)
       .component(Velocity)
+      .component(Acceleration)
       .component(Mass)
       .component(Size)
-      .component(Color);
+      .component(Color)
+      .component(CellTransform)
+      .relation(Attractor);
     this.world.initialize();
-    this.populateGalaxy();
+
+    const bodyCount = this.countBodiesForSeed(seed, cellCount);
+    this.currentCount = bodyCount;
+    this.randomState = seed >>> 0;
+    this.snapshot =
+      previousCount === bodyCount && previousSnapshot.length === bodyCount * N_BODY_RENDER_STRIDE
+        ? previousSnapshot
+        : new Float32Array(bodyCount * N_BODY_RENDER_STRIDE);
+    this.snapshot.fill(0);
+    this.forceX = new Float64Array(bodyCount);
+    this.forceY = new Float64Array(bodyCount);
+    this.previousX = new Float64Array(bodyCount);
+    this.previousY = new Float64Array(bodyCount);
+    this.adjacency = new Uint32Array(bodyCount * 5);
+    this.neighborCounts = new Uint8Array(bodyCount);
+    this.populateCells();
   }
 
-  /** Populates a three-arm disk with deterministic masses, radii, and tangential velocities. */
-  private populateGalaxy(): void {
-    for (let index = 0; index < this.currentCount; index += 1) {
-      const randomRadius = this.nextRandom();
-      const radialDistance = 0.08 + Math.sqrt(randomRadius) * 0.92;
-      const arm = Math.floor(this.nextRandom() * GALAXY_ARMS);
-      const jitter = (this.nextRandom() - 0.5) * 0.5;
-      const angle = (arm * FULL_TURN) / GALAXY_ARMS + radialDistance * 2.4 + jitter;
-      const mass = 0.75 + this.nextRandom() * 0.5;
-      const radius = MIN_RADIUS + this.nextRandom() * RADIUS_RANGE;
-      const colorIndex = Math.floor(this.nextRandom() * 8);
-      const orbitalSpeed = Math.sqrt(GRAVITATIONAL_CONSTANT * MAX_N_BODY_COUNT * radialDistance);
-      const x = Math.cos(angle) * radialDistance;
-      const y = Math.sin(angle) * radialDistance;
-      const velocityX = -Math.sin(angle) * orbitalSpeed;
-      const velocityY = Math.cos(angle) * orbitalSpeed;
+  /** Creates cells and source body slots without truncating the final cell. */
+  private populateCells(): void {
+    const dimension = Math.max(1, Math.ceil(Math.sqrt(this.currentCellCount)));
+    const sourceGroups: Entity[][] = [];
+    let bodyIndex = 0;
 
-      this.world
-        .newEntity()
-        .set(Position, { x, y })
-        .set(Velocity, { x: velocityX, y: velocityY })
-        .set(Mass, { value: mass })
-        .set(Size, { value: radius })
-        .set(Color, { index: colorIndex });
+    for (let cellIndex = 0; cellIndex < this.currentCellCount; cellIndex += 1) {
+      const gridX = (cellIndex % dimension) - dimension * 0.5;
+      const gridY = cellIndex / dimension - dimension * 0.5;
+      const centerX = gridX * CELL_SPACING;
+      const centerY = gridY * CELL_SPACING;
+      const scale = this.nextRandom() + 0.3;
+      const hue = (((centerX / 1300 + centerY / 700) % 1) + 1) % 1;
+      const colorIndex = Math.floor(hue * 8) % 8;
+      const cellEntities: Entity[] = [];
+      const cellPositions: Array<{ x: number; y: number; mass: number }> = [];
 
-      const offset = index * N_BODY_RENDER_STRIDE;
-      this.snapshot[offset] = x;
-      this.snapshot[offset + 1] = y;
-      this.snapshot[offset + 2] = radius;
-      this.snapshot[offset + 3] = colorIndex;
+      for (const slot of SOURCE_SLOTS) {
+        if (this.nextRandom() >= slot.chance) {
+          continue;
+        }
+
+        const mass = 0.75 + this.nextRandom() * 0.5;
+        const velocityX = this.nextRandom() * 100 - 50;
+        const velocityY = this.nextRandom() * 100 - 50;
+        const entity = this.world
+          .newEntity()
+          .set(Position, { x: slot.x, y: slot.y })
+          .set(Velocity, { x: velocityX, y: velocityY })
+          .set(Acceleration, { x: 0, y: 0 })
+          .set(Mass, { value: mass })
+          .set(Size, { value: mass * mass })
+          .set(Color, { index: colorIndex })
+          .set(CellTransform, { x: centerX, y: centerY, scale });
+
+        cellEntities.push(entity);
+        cellPositions.push({ x: slot.x, y: slot.y, mass });
+        bodyIndex += 1;
+      }
+
+      for (const source of cellEntities) {
+        for (const target of cellEntities) {
+          source.link(Attractor, target);
+        }
+      }
+
+      sourceGroups.push(cellEntities);
+      for (let localIndex = 0; localIndex < cellEntities.length; localIndex += 1) {
+        const id = cellEntities[localIndex]!.gid.id;
+        const offset = id * N_BODY_RENDER_STRIDE;
+        const position = cellPositions[localIndex]!;
+        this.previousX[id] = position.x;
+        this.previousY[id] = position.y;
+        this.snapshot[offset] = (centerX + position.x * scale) / CELL_SPACING;
+        this.snapshot[offset + 1] = (centerY + position.y * scale) / CELL_SPACING;
+        this.snapshot[offset + 2] = position.mass * position.mass * scale;
+        this.snapshot[offset + 3] = colorIndex;
+      }
+    }
+
+    this.currentCount = bodyIndex;
+    this.cacheAttractorAdjacency(sourceGroups);
+  }
+
+  /** Copies registered relation targets into a dense buffer for the hot loop. */
+  private cacheAttractorAdjacency(sourceGroups: readonly Entity[][]): void {
+    for (const group of sourceGroups) {
+      for (const source of group) {
+        const sourceId = source.gid.id;
+        const targets = source.targets(Attractor);
+        this.neighborCounts[sourceId] = targets.length;
+
+        for (let index = 0; index < targets.length; index += 1) {
+          this.adjacency[sourceId * 5 + index] = targets[index]!.id;
+        }
+      }
     }
   }
 
-  /** Validates count before allocating simulation or ECS storage. */
-  private validateCount(count: number): void {
-    if (!Number.isSafeInteger(count) || count < 0 || count > MAX_N_BODY_COUNT) {
-      throw new RangeError('Body count must be an integer from 0 through 2048');
+  /** Counts bodies with the same seeded pass to allocate the exact snapshot size. */
+  private countBodiesForSeed(seed: number, cellCount: number): number {
+    const savedState = this.randomState;
+    this.randomState = seed >>> 0;
+    let bodyCount = 0;
+
+    for (let cellIndex = 0; cellIndex < cellCount; cellIndex += 1) {
+      this.nextRandom();
+
+      for (const slot of SOURCE_SLOTS) {
+        if (this.nextRandom() >= slot.chance) {
+          continue;
+        }
+
+        bodyCount += 1;
+        this.nextRandom();
+        this.nextRandom();
+        this.nextRandom();
+      }
+    }
+
+    this.randomState = savedState;
+    return bodyCount;
+  }
+
+  /** Validates cell count before allocating ECS and packed render storage. */
+  private validateCellCount(cellCount: number): void {
+    if (!Number.isSafeInteger(cellCount) || cellCount < 0 || cellCount > MAX_CELL_COUNT) {
+      throw new RangeError('Cell count must be an integer from 0 through 400');
     }
   }
 
-  /** Validates deterministic seed as an integer. */
+  /** Validates the simulation seed. */
   private validateSeed(seed: number): void {
     if (!Number.isSafeInteger(seed)) {
       throw new RangeError('Seed must be a safe integer');
     }
   }
 
-  /** Validates frame time and user-visible simulation speed. */
+  /** Validates the delta and user-visible time scale. */
   private validateStepInput(dtSeconds: number, speed: number): void {
     if (!Number.isFinite(dtSeconds) || dtSeconds < 0) {
       throw new RangeError('Delta time must be finite and non-negative');
@@ -348,7 +449,7 @@ export class NBodySimulation {
     }
   }
 
-  /** Returns a deterministic uniform value without allocating during population. */
+  /** Generates a deterministic uniform value without hot-loop allocations. */
   private nextRandom(): number {
     const next = (this.randomState + 0x6d2b79f5) >>> 0;
     this.randomState = next;
