@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="A live ForgeECS N-body gravity demo, simulated on the CPU and rendered with PixiJS."
+    />
+    <meta name="theme-color" content="#0a0d12" />
+    <title>N-body | ForgeECS</title>
+    <link rel="icon" type="image/svg+xml" href="./brand/logo.svg" />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="https://forge-ecs.vikbite.eu/" aria-label="ForgeECS home">
+          <img src="./brand/logo.svg" alt="" width="34" height="34" />
+          <span>ForgeECS</span>
+        </a>
+        <span class="demo-tag">LIVE SIMULATION</span>
+      </header>
+
+      <main class="layout">
+        <section class="stage-column" aria-label="N-body galaxy simulation">
+          <div class="scene-frame" id="scene-frame">
+            <div class="scene-vignette" aria-hidden="true"></div>
+            <div class="scene-overlay">
+              <span class="live-indicator"
+                ><span></span> <span id="run-status">RUNNING LOCALLY</span></span
+              >
+              <span class="backend-label" id="backend-label">Starting renderer…</span>
+            </div>
+            <div class="canvas-host" id="canvas-host"></div>
+            <div class="scene-hint">Drag to pan <span>·</span> Scroll to zoom</div>
+          </div>
+          <p class="canvas-note">
+            Gravity is computed on the CPU with softened pair forces and a bounded fixed-step clock.
+          </p>
+        </section>
+
+        <aside class="control-panel">
+          <div class="intro">
+            <div class="eyebrow">FORGEECS SHOWCASE</div>
+            <h1>N-body</h1>
+            <p>
+              A small galaxy emerges from pairwise gravity. The simulation runs through ForgeECS
+              numeric columns while PixiJS batches the moving bodies.
+            </p>
+          </div>
+
+          <div class="control-block">
+            <div class="section-heading">
+              <label for="body-count">Bodies</label>
+              <output id="body-count-value">512</output>
+            </div>
+            <select id="body-count" aria-label="Number of bodies">
+              <option value="256">256 bodies</option>
+              <option value="512" selected>512 bodies</option>
+              <option value="1024">1,024 bodies</option>
+              <option value="2048">2,048 bodies</option>
+            </select>
+          </div>
+
+          <div class="control-block">
+            <div class="section-heading">
+              <label for="time-scale">Time scale</label>
+              <output id="time-scale-value">1.0×</output>
+            </div>
+            <input id="time-scale" type="range" min="0" max="3" step="0.1" value="1" />
+            <div class="range-ends"><span>Paused</span><span>3.0×</span></div>
+          </div>
+
+          <div class="button-row">
+            <button class="button button-primary" id="pause-button" type="button">Pause</button>
+            <button class="button button-secondary" id="reset-button" type="button">Reset</button>
+          </div>
+
+          <section class="metrics" aria-label="Live performance metrics">
+            <div class="metrics-title">LIVE PERFORMANCE</div>
+            <div class="metric-row"><span>Frame rate</span><strong id="fps-value">—</strong></div>
+            <div class="metric-row">
+              <span>Simulation CPU</span><strong id="simulation-value">—</strong>
+            </div>
+            <div class="metric-row">
+              <span>Renderer update CPU</span><strong id="update-value">—</strong>
+            </div>
+            <div class="metric-row">
+              <span>Render call CPU</span><strong id="render-value">—</strong>
+            </div>
+            <p class="metrics-footnote">
+              CPU timings show JavaScript work. GPU execution time is not measured.
+            </p>
+          </section>
+
+          <footer class="panel-footer">
+            <a href="https://github.com/VitProg/forge-ecs-nbody">Source on GitHub ↗</a>
+            <span>ForgeECS · PixiJS 8</span>
+          </footer>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - '@forge-ecs/core@0.4.1'
+  - '@typescript-eslint/*@8.79.0'
+  - 'typescript-eslint@8.79.0'

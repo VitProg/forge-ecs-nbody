@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 620" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">ForgeECS icon</title>
+  <defs>
+    <linearGradient id="mint" x1="43" y1="42" x2="604" y2="589" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A5F0C8"/>
+      <stop offset="1" stop-color="#81E7B8"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="248" y1="288" x2="583" y2="396" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE68C"/>
+      <stop offset="1" stop-color="#FFD664"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#mint)" d="M280 42h248c42 0 76 36 76 81s-34 81-76 81H321c-66 0-118 53-118 119v185c0 45-35 81-80 81s-80-36-80-81V283C43 150 147 42 280 42Z"/>
+  <rect x="248" y="288" width="335" height="108" rx="54" fill="url(#gold)"/>
+</svg>
