@@ -19,6 +19,8 @@ export const MAX_FRAME_DELTA_SECONDS = 0.1;
 export const MAX_SUBSTEPS = 4;
 export const MAX_TIME_SCALE = 3;
 
+type DevtoolsWorldRegistrar = Pick<DevtoolsConnection, 'addWorld'>;
+
 const CELL_SPACING = 400;
 const SOURCE_SLOTS = [
   { x: -84, y: 80, chance: 1 },
@@ -122,7 +124,7 @@ export function accumulatePairwiseAccelerations(
 /** N-body cell simulation with local Attractor cliques and a packed render snapshot. */
 export class NBodySimulation {
   private world = createWorld();
-  private devtoolsConnection: DevtoolsConnection | undefined;
+  private devtoolsConnection: DevtoolsWorldRegistrar | undefined;
   private devtoolsRegistration: ReturnType<DevtoolsConnection['addWorld']> | undefined;
   private currentCellCount: number;
   private currentCount = 0;
@@ -166,7 +168,7 @@ export class NBodySimulation {
   }
 
   /** Registers the current live world with the host-owned DevTools connection. */
-  attachDevtools(connection: DevtoolsConnection): void {
+  attachDevtools(connection: DevtoolsWorldRegistrar): void {
     this.detachDevtoolsWorld();
     this.devtoolsConnection = connection;
     this.registerDevtoolsWorld();
