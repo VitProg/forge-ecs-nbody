@@ -16,7 +16,8 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@forge-ecs/core": "0.4.1",
+    "@forge-ecs/core": "0.5.2",
+    "@forge-ecs/devtools": "0.1.1",
     "pixi.js": "8.24.0"
   },
   "devDependencies": {

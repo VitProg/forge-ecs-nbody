@@ -1,5 +1,6 @@
 import { all, createWorld, F32, I32, numericComponent, relation } from '@forge-ecs/core';
 import type { Entity } from '@forge-ecs/core';
+import type { DevtoolsConnection } from '@forge-ecs/devtools';
 
 const Position = numericComponent({ x: F32, y: F32 });
 const Velocity = numericComponent({ x: F32, y: F32 });
@@ -121,6 +122,8 @@ export function accumulatePairwiseAccelerations(
 /** N-body cell simulation with local Attractor cliques and a packed render snapshot. */
 export class NBodySimulation {
   private world = createWorld();
+  private devtoolsConnection: DevtoolsConnection | undefined;
+  private devtoolsRegistration: ReturnType<DevtoolsConnection['addWorld']> | undefined;
   private currentCellCount: number;
   private currentCount = 0;
   private currentSeed: number;
@@ -160,6 +163,13 @@ export class NBodySimulation {
   /** Persistent packed snapshot ordered as `[worldX, worldY, size, colorIndex]`. */
   get renderData(): Float32Array {
     return this.snapshot;
+  }
+
+  /** Registers the current live world with the host-owned DevTools connection. */
+  attachDevtools(connection: DevtoolsConnection): void {
+    this.detachDevtoolsWorld();
+    this.devtoolsConnection = connection;
+    this.registerDevtoolsWorld();
   }
 
   /** Runs bounded fixed steps and interpolates the snapshot on every active frame. */
@@ -208,6 +218,7 @@ export class NBodySimulation {
       return;
     }
 
+    this.detachDevtoolsWorld();
     this.world.dispose();
     this.snapshot = new Float32Array(0);
     this.forceX = new Float64Array(0);
@@ -281,6 +292,7 @@ export class NBodySimulation {
     const previousCount = this.currentCount;
 
     if (replaceExisting && !this.disposed) {
+      this.detachDevtoolsWorld();
       this.world.dispose();
     }
 
@@ -318,6 +330,36 @@ export class NBodySimulation {
     this.adjacency = new Uint32Array(bodyCount * 5);
     this.neighborCounts = new Uint8Array(bodyCount);
     this.populateCells();
+    this.registerDevtoolsWorld();
+  }
+
+  /** Adds the actual simulation descriptors for the current ECS world. */
+  private registerDevtoolsWorld(): void {
+    if (this.devtoolsConnection === undefined || this.disposed) {
+      return;
+    }
+
+    this.devtoolsRegistration = this.devtoolsConnection.addWorld({
+      world: this.world,
+      label: 'N-body simulation',
+      observeCore: true,
+      descriptors: [
+        { id: 'position', definition: Position, label: 'Position' },
+        { id: 'velocity', definition: Velocity, label: 'Velocity' },
+        { id: 'acceleration', definition: Acceleration, label: 'Acceleration' },
+        { id: 'mass', definition: Mass, label: 'Mass' },
+        { id: 'size', definition: Size, label: 'Size' },
+        { id: 'color', definition: Color, label: 'Color' },
+        { id: 'cell-transform', definition: CellTransform, label: 'Cell transform' },
+        { id: 'attractor', definition: Attractor, label: 'Attractor' },
+      ],
+    });
+  }
+
+  /** Detaches the old world registration before replacing or disposing its world. */
+  private detachDevtoolsWorld(): void {
+    this.devtoolsRegistration?.dispose();
+    this.devtoolsRegistration = undefined;
   }
 
   /** Creates cells and source body slots without truncating the final cell. */

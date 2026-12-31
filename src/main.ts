@@ -1,4 +1,5 @@
 import { Application, RendererType } from 'pixi.js';
+import { attachDevtools } from '@forge-ecs/devtools';
 import { CellGridRenderer } from './render/CellGridRenderer.js';
 import {
   MAX_N_BODY_COUNT,
@@ -57,6 +58,11 @@ if (new URLSearchParams(window.location.search).get('embed') === '1') {
 }
 
 const simulation = new NBodySimulation(initialCellCount, 1);
+const devtoolsConnection =
+  typeof window === 'undefined' ? undefined : attachDevtools({ enabled: true });
+if (devtoolsConnection !== undefined) {
+  simulation.attachDevtools(devtoolsConnection);
+}
 const app = new Application();
 await app.init({
   width: Math.max(canvasHost.clientWidth, 1),
@@ -334,17 +340,27 @@ const frame = (timestamp: number): void => {
 
 frameRequestId = requestAnimationFrame(frame);
 
-window.addEventListener('pagehide', (event: PageTransitionEvent) => {
-  if (event.persisted) {
+const dispose = (): void => {
+  if (disposed) {
     return;
   }
-
   disposed = true;
   activePointers.clear();
   cancelAnimationFrame(frameRequestId);
   resizeObserver.disconnect();
   simulation.dispose();
+  devtoolsConnection?.dispose();
   app.stage.removeChild(renderer.root);
   renderer.destroy();
   app.destroy({ removeView: true });
+};
+
+window.addEventListener('pagehide', (event: PageTransitionEvent) => {
+  if (!event.persisted) {
+    dispose();
+  }
 });
+
+const hotModule = (import.meta as ImportMeta & { hot?: { dispose(callback: () => void): void } })
+  .hot;
+hotModule?.dispose(dispose);
