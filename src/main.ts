@@ -62,7 +62,7 @@ if (new URLSearchParams(window.location.search).get('embed') === '1') {
 const simulation = new NBodySimulation(initialCellCount, 1);
 let disposed = false;
 let devtoolsConnection: DevtoolsConnection | undefined;
-if (import.meta.env.DEV && !import.meta.env.SSR) {
+if (!import.meta.env.SSR) {
   void import('@forge-ecs/devtools')
     .then(({ attachDevtools }) => {
       const connection = attachDevtools({ enabled: true });
