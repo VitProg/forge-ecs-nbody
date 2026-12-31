@@ -8,6 +8,7 @@ import {
 
 const CAPACITY = MAX_N_BODY_COUNT;
 const initialCellCount = 100;
+const appShell = document.querySelector<HTMLElement>('.app-shell');
 const canvasHost = document.querySelector<HTMLDivElement>('#canvas-host');
 const sceneFrame = document.querySelector<HTMLDivElement>('#scene-frame');
 const cellCountSelect = document.querySelector<HTMLSelectElement>('#cell-count');
@@ -28,6 +29,7 @@ const updateValue = document.querySelector<HTMLElement>('#update-value');
 const renderValue = document.querySelector<HTMLElement>('#render-value');
 
 if (
+  appShell === null ||
   canvasHost === null ||
   sceneFrame === null ||
   cellCountSelect === null ||
@@ -48,6 +50,10 @@ if (
   renderValue === null
 ) {
   throw new Error('The N-body demo controls are missing from the document.');
+}
+
+if (new URLSearchParams(window.location.search).get('embed') === '1') {
+  appShell.classList.add('app-shell--embedded');
 }
 
 const simulation = new NBodySimulation(initialCellCount, 1);

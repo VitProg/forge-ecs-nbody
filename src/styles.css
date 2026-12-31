@@ -415,6 +415,22 @@ input[type='range'] {
   }
 }
 
+.app-shell--embedded {
+  padding: 0 16px 16px;
+}
+.app-shell--embedded .topbar,
+.app-shell--embedded .intro,
+.app-shell--embedded .panel-footer {
+  display: none;
+}
+.app-shell--embedded .layout {
+  padding-top: 12px;
+}
+.app-shell--embedded .scene-frame {
+  height: min(70vh, 680px);
+  min-height: min(420px, 55vh);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
