@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DevtoolsConnection, WorldDefinition } from '@forge-ecs/devtools';
-import type { RelationDef } from '@forge-ecs/core';
+import type { DevtoolsConnection } from '@forge-ecs/devtools';
+import type { RelationDef, World } from '@forge-ecs/core';
 import {
   accumulatePairwiseAccelerations,
   MAX_CELL_COUNT,
@@ -126,14 +126,17 @@ describe('NBodySimulation', () => {
   });
 
   it('registers the live catalog and detaches each world before replacement or disposal', () => {
-    const definitions: WorldDefinition[] = [];
+    const worlds: World[] = [];
     const disposedWhileWorldWasAlive: boolean[] = [];
     const disposeCounts: number[] = [];
     const lifecycleEvents: string[] = [];
     let nextWorldId = 0;
     const connection: Pick<DevtoolsConnection, 'addWorld'> = {
-      addWorld(definition): ReturnType<DevtoolsConnection['addWorld']> {
-        const registrationIndex = definitions.push(definition) - 1;
+      addWorld(world): ReturnType<DevtoolsConnection['addWorld']> {
+        if (!('getCatalog' in world)) {
+          throw new Error('The DevTools adapter must auto-discover a bare World catalog.');
+        }
+        const registrationIndex = worlds.push(world) - 1;
         disposeCounts[registrationIndex] = 0;
         const worldId = `nbody-${++nextWorldId}`;
         lifecycleEvents.push(`register:${worldId}`);
@@ -142,7 +145,7 @@ describe('NBodySimulation', () => {
           worldId,
           dispose(): void {
             disposeCounts[registrationIndex] = disposeCounts[registrationIndex]! + 1;
-            disposedWhileWorldWasAlive.push(!definition.world.isDisposed);
+            disposedWhileWorldWasAlive.push(!world.isDisposed);
             lifecycleEvents.push(`dispose:${worldId}`);
           },
         };
@@ -153,69 +156,65 @@ describe('NBodySimulation', () => {
     try {
       simulation.attachDevtools(connection);
 
-      expect(definitions).toHaveLength(1);
-      const firstDefinition = definitions[0];
-      if (firstDefinition === undefined) {
+      expect(worlds).toHaveLength(1);
+      const firstWorld = worlds[0];
+      if (firstWorld === undefined) {
         throw new Error('The initial DevTools world was not registered.');
       }
 
-      expect(firstDefinition.label).toBe('N-body simulation');
-      expect(firstDefinition.observeCore).toBe(true);
-      expect(firstDefinition.events ?? []).toHaveLength(0);
-      expect(firstDefinition.resources ?? []).toHaveLength(0);
-      expect(firstDefinition.states ?? []).toHaveLength(0);
-      expect(firstDefinition.systems ?? []).toHaveLength(0);
-      const firstEntity = firstDefinition.world.getEntities()[0];
+      const catalog = firstWorld.getCatalog();
+      expect(catalog.events).toHaveLength(0);
+      expect(catalog.resources).toHaveLength(0);
+      expect(catalog.states).toHaveLength(0);
+      expect(catalog.systems).toHaveLength(0);
+      const firstEntity = firstWorld.getEntities()[0];
       if (firstEntity === undefined) {
         throw new Error('The registered N-body world did not contain a body.');
       }
 
-      const descriptorKinds = (firstDefinition.descriptors ?? []).map(({ id, definition }) => {
-        return [id, definition.kind];
-      });
-      expect(descriptorKinds).toEqual([
-        ['position', 'component'],
-        ['velocity', 'component'],
-        ['acceleration', 'component'],
-        ['mass', 'component'],
-        ['size', 'component'],
-        ['color', 'component'],
-        ['cell-transform', 'component'],
-        ['attractor', 'relation'],
+      expect(catalog.descriptors.map(({ kind }) => kind)).toEqual([
+        'component',
+        'component',
+        'component',
+        'component',
+        'component',
+        'component',
+        'component',
+        'relation',
       ]);
 
-      for (const { definition } of firstDefinition.descriptors ?? []) {
+      for (const definition of catalog.descriptors) {
         if (definition.kind === 'component') {
           expect(firstEntity.has(definition)).toBe(true);
         }
       }
 
-      const attractorDefinition = firstDefinition.descriptors?.find(({ id }) => {
-        return id === 'attractor';
-      })?.definition;
+      const attractorDefinition = catalog.descriptors.find(({ kind }) => {
+        return kind === 'relation';
+      });
       if (attractorDefinition?.kind !== 'relation') {
         throw new Error('The actual Attractor relation was not registered.');
       }
       const attractor = attractorDefinition as RelationDef;
       expect(firstEntity.targets(attractor).length).toBeGreaterThan(0);
 
-      const oldWorld = firstDefinition.world;
+      const oldWorld = firstWorld;
       const oldEntityGid = firstEntity.gid;
       simulation.reset(25, 1);
 
-      expect(definitions).toHaveLength(2);
+      expect(worlds).toHaveLength(2);
       expect(disposeCounts[0]).toBe(1);
       expect(disposedWhileWorldWasAlive[0]).toBe(true);
       expect(lifecycleEvents).toEqual(['register:nbody-1', 'dispose:nbody-1', 'register:nbody-2']);
       expect(oldWorld.isDisposed).toBe(true);
       expect(oldWorld.isAlive(oldEntityGid)).toBe(false);
 
-      const replacementDefinition = definitions[1];
-      if (replacementDefinition === undefined) {
+      const replacementWorld = worlds[1];
+      if (replacementWorld === undefined) {
         throw new Error('The replacement DevTools world was not registered.');
       }
-      expect(replacementDefinition.world).not.toBe(oldWorld);
-      expect(replacementDefinition.world.isAlive(oldEntityGid)).toBe(false);
+      expect(replacementWorld).not.toBe(oldWorld);
+      expect(replacementWorld.isAlive(oldEntityGid)).toBe(false);
 
       simulation.dispose();
       simulation.dispose();

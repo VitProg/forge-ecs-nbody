@@ -341,21 +341,7 @@ export class NBodySimulation {
       return;
     }
 
-    this.devtoolsRegistration = this.devtoolsConnection.addWorld({
-      world: this.world,
-      label: 'N-body simulation',
-      observeCore: true,
-      descriptors: [
-        { id: 'position', definition: Position, label: 'Position' },
-        { id: 'velocity', definition: Velocity, label: 'Velocity' },
-        { id: 'acceleration', definition: Acceleration, label: 'Acceleration' },
-        { id: 'mass', definition: Mass, label: 'Mass' },
-        { id: 'size', definition: Size, label: 'Size' },
-        { id: 'color', definition: Color, label: 'Color' },
-        { id: 'cell-transform', definition: CellTransform, label: 'Cell transform' },
-        { id: 'attractor', definition: Attractor, label: 'Attractor' },
-      ],
-    });
+    this.devtoolsRegistration = this.devtoolsConnection.addWorld(this.world);
   }
 
   /** Detaches the old world registration before replacing or disposing its world. */

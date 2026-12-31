@@ -1,5 +1,7 @@
+/// <reference types="vite/client" />
+
 import { Application, RendererType } from 'pixi.js';
-import { attachDevtools } from '@forge-ecs/devtools';
+import type { DevtoolsConnection } from '@forge-ecs/devtools';
 import { CellGridRenderer } from './render/CellGridRenderer.js';
 import {
   MAX_N_BODY_COUNT,
@@ -58,10 +60,23 @@ if (new URLSearchParams(window.location.search).get('embed') === '1') {
 }
 
 const simulation = new NBodySimulation(initialCellCount, 1);
-const devtoolsConnection =
-  typeof window === 'undefined' ? undefined : attachDevtools({ enabled: true });
-if (devtoolsConnection !== undefined) {
-  simulation.attachDevtools(devtoolsConnection);
+let disposed = false;
+let devtoolsConnection: DevtoolsConnection | undefined;
+if (import.meta.env.DEV && !import.meta.env.SSR) {
+  void import('@forge-ecs/devtools')
+    .then(({ attachDevtools }) => {
+      const connection = attachDevtools({ enabled: true });
+      if (disposed) {
+        connection.dispose();
+        return;
+      }
+
+      devtoolsConnection = connection;
+      simulation.attachDevtools(connection);
+    })
+    .catch((error: unknown) => {
+      console.error('Could not attach ForgeECS DevTools to the N-body world.', error);
+    });
 }
 const app = new Application();
 await app.init({
@@ -103,7 +118,6 @@ let lastFrameTime = performance.now();
 let fpsWindowStart = lastFrameTime;
 let fpsFrames = 0;
 let frameRequestId = 0;
-let disposed = false;
 
 const formatMs = (milliseconds: number): string => {
   return `${milliseconds.toFixed(2)} ms`;
