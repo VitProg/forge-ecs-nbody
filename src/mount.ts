@@ -91,8 +91,8 @@ export function mountDemo(host: HTMLElement, options: { embedded?: boolean } = {
     resizeObserver?.disconnect();
     devtoolsConnection?.dispose();
     simulation.dispose();
-    releaseRenderer?.();
-    if (initialized) app.destroy({ removeView: true });
+    if (releaseRenderer) releaseRenderer();
+    else if (initialized) app.destroy({ removeView: true });
     root.remove();
   };
   const ready = (async (): Promise<void> => {
@@ -125,6 +125,7 @@ export function mountDemo(host: HTMLElement, options: { embedded?: boolean } = {
     const renderer = new CellGridRenderer(CAPACITY);
     releaseRenderer = (): void => {
       app.stage.removeChild(renderer.root);
+      app.destroy({ removeView: true });
       renderer.destroy();
     };
     renderer.setCellCount(simulation.cellCount);

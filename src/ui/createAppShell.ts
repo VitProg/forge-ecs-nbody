@@ -3,7 +3,7 @@ export function createAppShell(root: HTMLElement, embedded: boolean): void {
   root.innerHTML = `    <div class="app-shell">
       <header class="topbar">
         <a class="brand" href="https://forge-ecs.vikbite.eu/" aria-label="ForgeECS home">
-          <img src="./brand/logo.svg" alt="" width="34" height="34" />
+          ${embedded ? '' : '<img src="./brand/logo.svg" alt="" width="34" height="34" />'}
           <span>ForgeECS</span>
         </a>
         <span class="demo-tag">LIVE SIMULATION</span>
@@ -123,6 +123,5 @@ export function createAppShell(root: HTMLElement, embedded: boolean): void {
 `;
   if (embedded) {
     root.querySelector('.app-shell')?.classList.add('app-shell--embedded');
-    root.querySelector('.brand img')?.remove();
   }
 }
