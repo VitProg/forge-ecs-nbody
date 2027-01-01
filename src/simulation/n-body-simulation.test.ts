@@ -172,7 +172,11 @@ describe('NBodySimulation', () => {
         throw new Error('The registered N-body world did not contain a body.');
       }
 
-      expect(catalog.descriptors.map(({ kind }) => kind)).toEqual([
+      expect(
+        catalog.descriptors.map(({ kind }) => {
+          return kind;
+        }),
+      ).toEqual([
         'component',
         'component',
         'component',
