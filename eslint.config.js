@@ -5,7 +5,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['dist/**', 'node_modules/**', '.profiles/**'],
+    ignores: ['dist/**', 'dist-native/**', 'node_modules/**', '.profiles/**'],
   },
   eslint.configs.recommended,
   {

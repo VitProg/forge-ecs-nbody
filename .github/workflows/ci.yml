@@ -25,5 +25,7 @@ jobs:
         run: corepack pnpm lint
       - name: Test
         run: corepack pnpm test
+      - name: Build native scene
+        run: corepack pnpm build:native
       - name: Build and typecheck
         run: corepack pnpm build

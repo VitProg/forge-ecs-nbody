@@ -63,3 +63,16 @@ Relative asset URLs support both the GitHub Pages project path and the `/demos/n
 ## License
 
 This demo is MIT licensed. Its brand mark is copied from the MIT-licensed ForgeECS project.
+
+## Native website integration
+
+The standalone application and website share `mountDemo(host, { embedded: true })`.
+The returned handle exposes `ready: Promise<void>` and an idempotent `dispose()`.
+Call `dispose()` on route exit, including while startup is pending. It releases
+the world, DevTools connection, renderer, animation loop and control listeners.
+
+Build the native browser module with `corepack pnpm build:native`. Serve the
+complete `dist-native/` directory, load `scene.css`, then dynamically import
+`scene.js` and call its exported `mountDemo`. Its CSS is scoped to the scene.
+The documentation site's `site:demos` command builds pinned source revisions
+and includes both standalone pages and native modules in the static site output.

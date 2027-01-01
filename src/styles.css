@@ -1,4 +1,4 @@
-:root {
+.forge-nbody-demo {
   color-scheme: dark;
   font-family: 'DM Sans', Inter, ui-sans-serif, system-ui, sans-serif;
   color: #e7eceb;
@@ -12,39 +12,33 @@
   --line: #222b35;
   --muted: #88949e;
 }
-
-* {
+.forge-nbody-demo * {
   box-sizing: border-box;
 }
-
-body {
+.forge-nbody-demo {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
   background: radial-gradient(ellipse at 34% 41%, rgb(38 57 56 / 11%), transparent 44%), #0a0d12;
 }
-
-button,
-select,
-input {
+.forge-nbody-demo button,
+.forge-nbody-demo select,
+.forge-nbody-demo input {
   font: inherit;
 }
-
-.app-shell {
+.forge-nbody-demo .app-shell {
   width: min(1500px, 100%);
   margin: 0 auto;
   padding: 0 36px 36px;
 }
-
-.topbar {
+.forge-nbody-demo .topbar {
   height: 74px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid rgb(139 157 167 / 12%);
 }
-
-.brand {
+.forge-nbody-demo .brand {
   display: inline-flex;
   align-items: center;
   gap: 11px;
@@ -53,34 +47,33 @@ input {
   letter-spacing: -0.025em;
   text-decoration: none;
 }
-.brand img {
+.forge-nbody-demo .brand img {
   display: block;
   object-fit: contain;
 }
-.demo-tag,
-.eyebrow,
-.metrics-title,
-.live-indicator,
-.backend-label,
-.scene-hint {
+.forge-nbody-demo .demo-tag,
+.forge-nbody-demo .eyebrow,
+.forge-nbody-demo .metrics-title,
+.forge-nbody-demo .live-indicator,
+.forge-nbody-demo .backend-label,
+.forge-nbody-demo .scene-hint {
   font-family: 'DM Mono', ui-monospace, monospace;
   letter-spacing: 0.09em;
 }
-.demo-tag {
+.forge-nbody-demo .demo-tag {
   color: #7d8b94;
   font-size: 10px;
 }
-
-.layout {
+.forge-nbody-demo .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
   gap: 30px;
   padding-top: 30px;
 }
-.stage-column {
+.forge-nbody-demo .stage-column {
   min-width: 0;
 }
-.scene-frame {
+.forge-nbody-demo .scene-frame {
   position: relative;
   height: min(76vh, 780px);
   min-height: 520px;
@@ -92,28 +85,28 @@ input {
     0 25px 70px rgb(0 0 0 / 25%),
     inset 0 0 80px rgb(48 82 77 / 7%);
 }
-.canvas-host {
+.forge-nbody-demo .canvas-host {
   position: absolute;
   inset: 0;
   cursor: grab;
   touch-action: none;
 }
-.canvas-host:active {
+.forge-nbody-demo .canvas-host:active {
   cursor: grabbing;
 }
-.canvas-host canvas {
+.forge-nbody-demo .canvas-host canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
-.scene-vignette {
+.forge-nbody-demo .scene-vignette {
   position: absolute;
   z-index: 1;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(ellipse at center, transparent 38%, rgb(4 7 11 / 68%) 100%);
 }
-.scene-overlay {
+.forge-nbody-demo .scene-overlay {
   position: absolute;
   z-index: 2;
   top: 20px;
@@ -123,25 +116,25 @@ input {
   justify-content: space-between;
   pointer-events: none;
 }
-.live-indicator {
+.forge-nbody-demo .live-indicator {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   color: #a4b0b4;
   font-size: 9px;
 }
-.live-indicator span {
+.forge-nbody-demo .live-indicator span {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--mint);
   box-shadow: 0 0 12px rgb(120 226 189 / 75%);
 }
-.backend-label {
+.forge-nbody-demo .backend-label {
   color: #78838b;
   font-size: 9px;
 }
-.scene-hint {
+.forge-nbody-demo .scene-hint {
   position: absolute;
   z-index: 2;
   bottom: 17px;
@@ -152,11 +145,11 @@ input {
   white-space: nowrap;
   pointer-events: none;
 }
-.scene-hint span {
+.forge-nbody-demo .scene-hint span {
   color: var(--gold);
   padding: 0 7px;
 }
-.scene-camera-controls {
+.forge-nbody-demo .scene-camera-controls {
   position: absolute;
   z-index: 3;
   right: 14px;
@@ -165,7 +158,7 @@ input {
   align-items: center;
   gap: 7px;
 }
-.camera-button {
+.forge-nbody-demo .camera-button {
   min-width: 46px;
   min-height: 44px;
   padding: 0 12px;
@@ -178,23 +171,22 @@ input {
   cursor: pointer;
   touch-action: manipulation;
 }
-.camera-button:hover {
+.forge-nbody-demo .camera-button:hover {
   border-color: #61726e;
   background: #1d2a30;
 }
-.camera-reset {
+.forge-nbody-demo .camera-reset {
   font-size: 11px;
 }
-.camera-button:active {
+.forge-nbody-demo .camera-button:active {
   transform: translateY(1px);
 }
-.canvas-note {
+.forge-nbody-demo .canvas-note {
   margin: 13px 3px 0;
   color: #78848d;
   font-size: 11px;
 }
-
-.control-panel {
+.forge-nbody-demo .control-panel {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -203,31 +195,31 @@ input {
   border-radius: 12px;
   background: linear-gradient(155deg, #121820, #0f141b 80%);
 }
-.intro {
+.forge-nbody-demo .intro {
   padding-bottom: 23px;
   border-bottom: 1px solid var(--line);
 }
-.eyebrow {
+.forge-nbody-demo .eyebrow {
   color: var(--mint);
   font-size: 9px;
 }
-h1 {
+.forge-nbody-demo h1 {
   margin: 9px 0 8px;
   color: #f0f3f1;
   font-size: 32px;
   font-weight: 600;
   letter-spacing: -0.045em;
 }
-.intro p {
+.forge-nbody-demo .intro p {
   margin: 0;
   color: #98a4aa;
   font-size: 12px;
   line-height: 1.65;
 }
-.control-block {
+.forge-nbody-demo .control-block {
   padding: 21px 0 2px;
 }
-.section-heading {
+.forge-nbody-demo .section-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -235,12 +227,12 @@ h1 {
   color: #c4cdcd;
   font-size: 11px;
 }
-.section-heading output {
+.forge-nbody-demo .section-heading output {
   color: var(--gold);
   font-family: 'DM Mono', ui-monospace, monospace;
   font-size: 11px;
 }
-select {
+.forge-nbody-demo select {
   width: 100%;
   height: 40px;
   padding: 0 11px;
@@ -251,32 +243,32 @@ select {
   outline: none;
   font-size: 11px;
 }
-select:focus-visible,
-button:focus-visible,
-input:focus-visible {
+.forge-nbody-demo select:focus-visible,
+.forge-nbody-demo button:focus-visible,
+.forge-nbody-demo input:focus-visible {
   outline: 2px solid var(--mint);
   outline-offset: 3px;
 }
-input[type='range'] {
+.forge-nbody-demo input[type='range'] {
   width: 100%;
   height: 16px;
   margin: 0;
   accent-color: var(--mint);
 }
-.range-ends {
+.forge-nbody-demo .range-ends {
   display: flex;
   justify-content: space-between;
   margin-top: 1px;
   color: #727f88;
   font-size: 9px;
 }
-.button-row {
+.forge-nbody-demo .button-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 9px;
   padding-top: 17px;
 }
-.button {
+.forge-nbody-demo .button {
   height: 38px;
   border-radius: 6px;
   cursor: pointer;
@@ -287,38 +279,37 @@ input[type='range'] {
     border-color 0.15s,
     transform 0.15s;
 }
-.button:active {
+.forge-nbody-demo .button:active {
   transform: translateY(1px);
 }
-.button-primary {
+.forge-nbody-demo .button-primary {
   border: 1px solid #84dfbd;
   color: #101914;
   background: #82dbb8;
 }
-.button-primary:hover {
+.forge-nbody-demo .button-primary:hover {
   background: #a1edce;
 }
-.button-secondary {
+.forge-nbody-demo .button-secondary {
   border: 1px solid #36434a;
   color: #c6d0ce;
   background: #182129;
 }
-.button-secondary:hover {
+.forge-nbody-demo .button-secondary:hover {
   border-color: #61726e;
   background: #1d2a30;
 }
-
-.metrics {
+.forge-nbody-demo .metrics {
   margin-top: 24px;
   padding: 17px 0 1px;
   border-top: 1px solid var(--line);
 }
-.metrics-title {
+.forge-nbody-demo .metrics-title {
   margin-bottom: 13px;
   color: #78858d;
   font-size: 9px;
 }
-.metric-row {
+.forge-nbody-demo .metric-row {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -326,20 +317,20 @@ input[type='range'] {
   color: #9ba6ab;
   font-size: 10px;
 }
-.metric-row strong {
+.forge-nbody-demo .metric-row strong {
   color: #dce5e1;
   font:
     500 11px 'DM Mono',
     ui-monospace,
     monospace;
 }
-.metrics-footnote {
+.forge-nbody-demo .metrics-footnote {
   margin: 7px 0 0;
   color: #697780;
   font-size: 9px;
   line-height: 1.5;
 }
-.panel-footer {
+.forge-nbody-demo .panel-footer {
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -348,94 +339,116 @@ input[type='range'] {
   color: #72808a;
   font-size: 9px;
 }
-.panel-footer a {
+.forge-nbody-demo .panel-footer a {
   color: #a7d8c6;
   text-decoration: none;
 }
-.panel-footer a:hover {
+.forge-nbody-demo .panel-footer a:hover {
   color: #d1f4e3;
 }
 
 @media (max-width: 1000px) {
-  .app-shell {
+  .forge-nbody-demo .app-shell {
     padding-inline: 23px;
   }
-  .layout {
+  .forge-nbody-demo .layout {
     grid-template-columns: minmax(0, 1fr) 300px;
     gap: 18px;
   }
-  .scene-frame {
+  .forge-nbody-demo .scene-frame {
     min-height: 460px;
   }
 }
 
 @media (max-width: 760px) {
-  .app-shell {
+  .forge-nbody-demo .app-shell {
     padding: 0 13px 22px;
   }
-  .topbar {
+  .forge-nbody-demo .topbar {
     height: 62px;
   }
-  .layout {
+  .forge-nbody-demo .layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     padding-top: 14px;
   }
-  .scene-frame {
+  .forge-nbody-demo .scene-frame {
     height: min(58vh, 560px);
     min-height: 320px;
     border-radius: 9px;
   }
-  .scene-overlay {
+  .forge-nbody-demo .scene-overlay {
     top: 14px;
     left: 14px;
     right: 14px;
   }
-  .scene-hint {
+  .forge-nbody-demo .scene-hint {
     display: none;
   }
-  .canvas-note {
+  .forge-nbody-demo .canvas-note {
     font-size: 10px;
     line-height: 1.5;
   }
-  .control-panel {
+  .forge-nbody-demo .control-panel {
     padding: 18px 16px 15px;
   }
-  .intro {
+  .forge-nbody-demo .intro {
     padding-bottom: 16px;
   }
-  .control-block {
+  .forge-nbody-demo .control-block {
     padding-top: 16px;
   }
-  .metrics {
+  .forge-nbody-demo .metrics {
     margin-top: 18px;
   }
-  .panel-footer {
+  .forge-nbody-demo .panel-footer {
     padding-top: 17px;
   }
 }
-
-.app-shell--embedded {
+.forge-nbody-demo .app-shell--embedded {
   padding: 0 16px 16px;
 }
-.app-shell--embedded .topbar,
-.app-shell--embedded .intro,
-.app-shell--embedded .panel-footer {
+.forge-nbody-demo .app-shell--embedded .topbar,
+.forge-nbody-demo .app-shell--embedded .intro,
+.forge-nbody-demo .app-shell--embedded .panel-footer {
   display: none;
 }
-.app-shell--embedded .layout {
+.forge-nbody-demo .app-shell--embedded .layout {
   padding-top: 12px;
 }
-.app-shell--embedded .scene-frame {
+.forge-nbody-demo .app-shell--embedded .scene-frame {
   height: min(70vh, 680px);
   min-height: min(420px, 55vh);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  .forge-nbody-demo *,
+  .forge-nbody-demo *::before,
+  .forge-nbody-demo *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.forge-nbody-demo:has(.app-shell--embedded) {
+  min-width: 0;
+  min-height: 0;
+  background: transparent;
+}
+.forge-nbody-demo .app-shell--embedded {
+  padding: 0;
+}
+.forge-nbody-demo .app-shell--embedded .layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.forge-nbody-demo .app-shell--embedded .scene-frame {
+  height: clamp(340px, 60vh, 560px);
+  min-height: 320px;
+}
+.forge-nbody-demo p {
+  margin: 0;
+}
+.forge-nbody-demo h1 {
+  border: 0;
+  padding: 0;
 }
