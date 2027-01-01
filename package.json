@@ -16,13 +16,13 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@forge-ecs/core": "0.5.3",
+    "@forge-ecs/core": "0.5.4",
     "pixi.js": "8.24.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@forge-ecs/devtools": "0.1.3",
-    "@forge-ecs/devtools-pixi": "0.1.0",
+    "@forge-ecs/devtools": "0.2.0",
+    "@forge-ecs/devtools-pixi": "0.2.0",
     "@forge-ecs/pixi": "0.2.1",
     "@typescript-eslint/eslint-plugin": "8.79.0",
     "@typescript-eslint/parser": "8.79.0",
