@@ -62,22 +62,6 @@ if (new URLSearchParams(window.location.search).get('embed') === '1') {
 const simulation = new NBodySimulation(initialCellCount, 1);
 let disposed = false;
 let devtoolsConnection: DevtoolsConnection | undefined;
-if (!import.meta.env.SSR) {
-  void import('@forge-ecs/devtools')
-    .then(({ attachDevtools }) => {
-      const connection = attachDevtools({ enabled: true });
-      if (disposed) {
-        connection.dispose();
-        return;
-      }
-
-      devtoolsConnection = connection;
-      simulation.attachDevtools(connection);
-    })
-    .catch((error: unknown) => {
-      console.error('Could not attach ForgeECS DevTools to the N-body world.', error);
-    });
-}
 const app = new Application();
 await app.init({
   width: Math.max(canvasHost.clientWidth, 1),
@@ -104,6 +88,17 @@ const renderer = new CellGridRenderer(CAPACITY);
 renderer.setCellCount(simulation.cellCount);
 activeBodyCountValue.textContent = simulation.count.toLocaleString();
 app.stage.addChild(renderer.root);
+
+if (!import.meta.env.SSR) {
+  void import('./debug/pixi-devtools')
+    .then(({ attachNBodyDevtools }) => {
+      if (disposed) return;
+      devtoolsConnection = attachNBodyDevtools(simulation, renderer, app.renderer);
+    })
+    .catch((error: unknown) => {
+      console.error('Could not attach ForgeECS DevTools to the N-body world.', error);
+    });
+}
 
 let paused = false;
 let timeScale = Number(timeScaleInput.value);

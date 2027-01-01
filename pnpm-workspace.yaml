@@ -1,5 +1,7 @@
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
+  - '@forge-ecs/devtools-pixi@0.1.0'
+  - '@forge-ecs/pixi@0.2.1'
   - '@forge-ecs/devtools@0.1.1'
   - '@forge-ecs/core@0.5.2'
   - '@forge-ecs/core@0.5.3'

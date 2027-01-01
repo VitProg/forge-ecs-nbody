@@ -3,6 +3,7 @@ import type { Entity } from '@forge-ecs/core';
 import type { DevtoolsConnection } from '@forge-ecs/devtools';
 
 const Position = numericComponent({ x: F32, y: F32 });
+export { Position as NBodyPosition };
 const Velocity = numericComponent({ x: F32, y: F32 });
 const Acceleration = numericComponent({ x: F32, y: F32 });
 const Mass = numericComponent({ value: F32 });

@@ -23,6 +23,11 @@ The adapted physics is a small illustrative 2D demo and does not claim high-accu
 
 The public showcase, including the `?embed=1` presentation, connects ForgeECS DevTools to the live N-body ECS world. The panel exposes the simulation's actual `Position`, `Velocity`, `Acceleration`, `Mass`, `Size`, `Color`, and `Cell transform` components, plus the real sibling-only `Attractor` relation. Reset replaces the simulation world and refreshes its registration. Page teardown and Vite HMR dispose the registration and connection.
 
+Open **Scene** and choose **N-body · Pixi particles** to inspect individual bodies,
+their rendered positions and textures, pick a body on the canvas, or navigate to
+its ECS entity. Resetting the simulation replaces the inspection targets along
+with the world.
+
 Install or load the Chrome extension from the [ForgeECS DevTools releases](https://github.com/VitProg/forge-ecs-devtools/releases). For an embedded showcase, add the iframe page URL in the extension's Settings before inspecting it. This demo does not register placeholder events or systems, and it does not instrument system timings.
 
 ## Metrics

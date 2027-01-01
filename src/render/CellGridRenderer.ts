@@ -66,6 +66,11 @@ export class CellGridRenderer {
     this.drawField();
   }
 
+  /** Exposes existing particles only when the optional inspector requests them. */
+  inspectionParticles(): readonly Particle[] {
+    return this.particles;
+  }
+
   setCellCount(cellCount: number): void {
     this.gridDimension = Math.max(1, Math.ceil(Math.sqrt(Math.max(cellCount, 1))));
     this.drawField();
