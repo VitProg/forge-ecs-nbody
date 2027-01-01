@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+      - name: Check formatting
+        run: corepack pnpm format:check
+      - name: Lint
+        run: corepack pnpm lint
+      - name: Test
+        run: corepack pnpm test
+      - name: Build and typecheck
+        run: corepack pnpm build
